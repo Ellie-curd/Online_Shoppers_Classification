@@ -1,0 +1,269 @@
+############################################################
+# UNIVERSITY MACHINE LEARNING PROJECT
+# Online Shoppers Purchasing Intention
+#
+# Research question:
+# How accurately can different classification models
+# predict whether an online shopping session results
+# in a purchase?
+#
+# Dataset source:
+# UCI Machine Learning Repository
+#
+# R version and package versions:
+# To be recorded after checking the environment.
+############################################################
+# SECTION 1: IMPORTING THE DATA
+# Read the CSV file from the data folder.
+# This imports the observations into R.
+shopping_data <- read.csv("data/online_shoppers_intention.csv")
+# SECTION 2: INITIAL DATA CHECKS
+# Display the first six observations.
+head(shopping_data)
+# Find the number of rows and columns.
+dim(shopping_data)
+# Display the variable names.
+names(shopping_data)
+# Check the type of each variable.
+str(shopping_data)
+# Count missing values in each column.
+colSums(is.na(shopping_data))
+# Count the number of purchase and non-purchase sessions.
+table(shopping_data$Revenue)
+# Calculate the percentage of each outcome.
+prop.table(table(shopping_data$Revenue)) * 100
+shopping_data <- read.csv("data/online_shoppers_intention.csv")
+dim(shopping_data)
+############################################################
+# SECTION 3: EXPLORATORY DATA ANALYSIS
+#
+# EDA is used to understand the structure and characteristics
+# of the dataset before fitting classification models.
+############################################################
+# Display the structure and variable types
+str(shopping_data)
+# Produce summary statistics for all variables
+summary(shopping_data)
+# Check how many sessions resulted in a purchase
+table(shopping_data$Revenue)
+# Calculate the percentage of sessions resulting in a purchase
+prop.table(table(shopping_data$Revenue)) * 100
+############################################################
+# SECTION 4: DATA VISUALISATION
+############################################################
+# Graph 1: Number of purchases versus non-purchases
+barplot(table(shopping_data$Revenue),
+main = "Online Shopping Purchase Outcomes",
+xlab = "Purchase outcome",
+ylab = "Number of sessions",
+col = c("lightblue", "lightgreen"))
+# Graph 2: Distribution of visitor types
+barplot(table(shopping_data$VisitorType),
+main = "Distribution of Visitor Types",
+xlab = "Visitor type",
+ylab = "Number of sessions",
+col = "lightblue",
+las = 2)
+# Graph 3: Distribution of page values
+hist(shopping_data$PageValues,
+main = "Distribution of Page Values",
+xlab = "Page value",
+ylab = "Frequency",
+col = "lightblue",
+breaks = 30)
+############################################################
+# SECTION 5: DATA QUALITY CHECKS
+#
+# This section checks for missing values and duplicate rows.
+# These checks help establish whether the dataset needs
+# cleaning before the classification models are fitted.
+############################################################
+# Count missing values in each variable
+colSums(is.na(shopping_data))
+# Calculate the total number of missing values
+sum(is.na(shopping_data))
+# Count duplicated observations
+sum(duplicated(shopping_data))
+# Check the number of unique observations
+nrow(unique(shopping_data))
+############################################################
+# SECTION 6: REMOVING DUPLICATE OBSERVATIONS
+#
+# Exact duplicate rows are removed to avoid counting
+# identical records multiple times in the analysis.
+############################################################
+# Create a cleaned dataset without duplicate rows
+shopping_clean <- shopping_data[!duplicated(shopping_data), ]
+# Check the dimensions of the cleaned dataset
+dim(shopping_clean)
+# Check the purchase outcomes after removing duplicates
+table(shopping_clean$Revenue)
+# Calculate the purchase percentages after removing duplicates
+prop.table(table(shopping_clean$Revenue)) * 100
+############################################################
+# SECTION 7: EXPLORING PURCHASING BEHAVIOUR
+#
+# This section investigates how purchase outcomes vary
+# across visitor types and months.
+#
+# Group comparisons help identify potentially useful
+# predictors for the classification models.
+############################################################
+# Graph 1: Purchase outcomes by visitor type
+visitor_purchase <- table(
+shopping_clean$VisitorType,
+shopping_clean$Revenue
+)
+barplot(visitor_purchase,
+beside = TRUE,
+main = "Purchase Outcomes by Visitor Type",
+xlab = "Visitor Type",
+ylab = "Number of Sessions",
+col = c("lightblue", "lightgreen"),
+legend.text = c("No Purchase", "Purchase"),
+args.legend = list(x = "topright"))
+# Graph 2: Purchase outcomes by month
+month_purchase <- table(
+shopping_clean$Month,
+shopping_clean$Revenue
+)
+barplot(month_purchase,
+beside = TRUE,
+main = "Purchase Outcomes by Month",
+xlab = "Month",
+ylab = "Number of Sessions",
+col = c("lightblue", "lightgreen"),
+legend.text = c("No Purchase", "Purchase"),
+args.legend = list(x = "topright"),
+las = 2)
+# Calculate purchase percentages for each visitor type
+prop.table(visitor_purchase, margin = 1) * 100
+# Calculate purchase percentages for each month
+prop.table(month_purchase, margin = 1) * 100
+############################################################
+# SECTION 7: EXPLORING PURCHASING BEHAVIOUR
+############################################################
+# Graph 1: Purchase outcomes by visitor type
+barplot(t(visitor_purchase),
+beside = TRUE,
+main = "Purchase Outcomes by Visitor Type",
+xlab = "Visitor Type",
+ylab = "Number of Sessions",
+col = c("lightblue", "lightgreen"),
+legend.text = c("No Purchase", "Purchase"),
+args.legend = list(x = "topright"),
+las = 2)
+# Graph 2: Purchase outcomes by month
+# Arrange months in calendar order
+month_order <- c("Feb", "Mar", "May", "June", "Jul",
+"Aug", "Sep", "Oct", "Nov", "Dec")
+month_purchase <- table(
+factor(shopping_clean$Month, levels = month_order),
+shopping_clean$Revenue
+)
+barplot(t(month_purchase),
+beside = TRUE,
+main = "Purchase Outcomes by Month",
+xlab = "Month",
+ylab = "Number of Sessions",
+col = c("lightblue", "lightgreen"),
+legend.text = c("No Purchase", "Purchase"),
+args.legend = list(x = "topright"),
+las = 2)
+# Purchase percentages by visitor type
+prop.table(visitor_purchase, margin = 1) * 100
+# Purchase percentages by month
+prop.table(month_purchase, margin = 1) * 100
+# Number of shopping sessions recorded in each month
+table(shopping_clean$Month)
+############################################################
+# SECTION 8: INVESTIGATING NUMERICAL VARIABLES
+#
+# This section explores the relationship between
+# numerical browsing behaviour and purchase outcomes.
+#
+# Particular attention is given to PageValues because
+# it may introduce target leakage.
+############################################################
+# Compare PageValues for purchase and non-purchase sessions
+boxplot(PageValues ~ Revenue,
+data = shopping_clean,
+names = c("No Purchase", "Purchase"),
+main = "Page Values by Purchase Outcome",
+xlab = "Purchase outcome",
+ylab = "Page Values",
+col = c("lightblue", "lightgreen"))
+# Summary statistics for PageValues by purchase outcome
+tapply(shopping_clean$PageValues,
+shopping_clean$Revenue,
+summary)
+# Count how many sessions have a PageValue greater than zero
+table(shopping_clean$Revenue, shopping_clean$PageValues > 0)
+# Calculate percentages of zero and non-zero PageValues
+# within each purchase outcome
+prop.table(
+table(shopping_clean$Revenue, shopping_clean$PageValues > 0),
+margin = 1
+) * 100
+############################################################
+# SECTION 9: PREPARING THE DATA FOR CLASSIFICATION
+#
+# This section prepares the cleaned dataset for modelling.
+#
+# PageValues is excluded from the main models because
+# of the potential target leakage concern discussed above.
+#
+# Categorical variables are converted into factors.
+############################################################
+# Create a copy of the cleaned dataset
+shopping_model <- shopping_clean
+# Remove PageValues from the main modelling dataset
+shopping_model$PageValues <- NULL
+# Convert categorical variables into factors
+shopping_model$Month <- as.factor(shopping_model$Month)
+shopping_model$OperatingSystems <-
+as.factor(shopping_model$OperatingSystems)
+shopping_model$Browser <-
+as.factor(shopping_model$Browser)
+shopping_model$Region <-
+as.factor(shopping_model$Region)
+shopping_model$TrafficType <-
+as.factor(shopping_model$TrafficType)
+shopping_model$VisitorType <-
+as.factor(shopping_model$VisitorType)
+shopping_model$Weekend <-
+as.factor(shopping_model$Weekend)
+# Convert the outcome variable into a factor
+# No = no purchase
+# Yes = purchase
+shopping_model$Revenue <- factor(
+shopping_model$Revenue,
+levels = c(FALSE, TRUE),
+labels = c("No", "Yes")
+)
+# Check the structure of the prepared dataset
+str(shopping_model)
+# Check the number of observations and variables
+dim(shopping_model)
+# Check the outcome variable distribution
+table(shopping_model$Revenue)
+# Check the outcome percentages
+prop.table(table(shopping_model$Revenue)) * 100
+install.packages("caret")
+install.packages("caret")
+############################################################
+# SECTION 10: SPLITTING THE DATA
+#
+# 80% of the observations will be used for training.
+# 20% will be kept for testing.
+#
+# Stratified sampling helps preserve the proportion
+# of purchases and non-purchases in both datasets.
+############################################################
+# Load the caret package
+library(caret)
+install.packages("recipes")
+install.packages("recipes")
+library(caret)
+install.packages("caret", dependencies = TRUE)
+install.packages("caret", dependencies = TRUE)
